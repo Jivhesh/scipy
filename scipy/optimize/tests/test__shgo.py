@@ -1114,6 +1114,23 @@ class TestShgoFailures:
 
 # Returns
 class TestShgoReturns:
+    @pytest.mark.parametrize("iters, options",
+                             [(1, {}), (2, {}), (2, {"local_iter": 1})])
+    def test_flat_minimum_below_strict_minimum(self, iters, options):
+        # The edge x=1, z=0 attains zero, but each vertex on it has
+        # an equally good neighbour. (0, 0, 1) is a strict minimum.
+        def fun(point):
+            x, y, z = point
+            return 2*(1 - x)*(1 - z) + z*(1 + x + y)
+
+        res = shgo(fun, [(0, 1)] * 3, iters=iters, options=options)
+        assert res.success
+        assert_allclose(res.fun, 0, atol=1e-12)
+        assert_allclose(fun(res.x), res.fun, atol=1e-12)
+        assert_allclose(res.funl[0], res.fun, atol=1e-12)
+        # Once the flat edge is found, do not refine it again.
+        assert np.count_nonzero(np.isclose(res.funl, 0)) == 1
+
     def test_1_nfev_simplicial(self):
         bounds = [(0, 2), (0, 2), (0, 2), (0, 2), (0, 2)]
 

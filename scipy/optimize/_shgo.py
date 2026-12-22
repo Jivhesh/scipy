@@ -1162,6 +1162,8 @@ class SHGO:
         Returns the indexes of all minimizers
         """
         self.minimizer_pool = []
+        best = None
+        best_f = min(self.LMC.f_maps, default=np.inf)
         # Note: Can implement parallelization here
         for x in self.HC.V.cache:
             in_LMC = False
@@ -1172,7 +1174,12 @@ class SHGO:
             if in_LMC:
                 continue
 
-            if self.HC.V[x].minimiser():
+            vertex = self.HC.V[x]
+            if vertex.f < best_f:
+                best = vertex
+                best_f = vertex.f
+
+            if vertex.minimiser():
                 if self.disp:
                     logging.info('=' * 60)
                     logging.info(f'v.x = {self.HC.V[x].x_a} is minimizer')
@@ -1189,6 +1196,13 @@ class SHGO:
                         logging.info(f'x = {vn.x} || f = {vn.f}')
 
                     logging.info('=' * 60)
+
+        # A flat minimum has no strict minimizer. If the pool would
+        # miss a better sampled value, refine one representative too.
+        if (self.minimizer_pool and best is not None
+                and best_f < min(v.f for v in self.minimizer_pool)):
+            self.minimizer_pool.append(best)
+
         self.minimizer_pool_F = []
         self.X_min = []
         # normalized tuple in the Vertex cache
